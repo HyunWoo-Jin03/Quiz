@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IOT 임베디드 시스템 중간고사 대비</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .quiz-container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 600px;
+        }
+        h2 { font-size: 1.2rem; color: #333; line-height: 1.5; margin-bottom: 20px;}
+        .status { font-weight: bold; color: #007bff; margin-bottom: 10px; display: block; }
+        
+        .option-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 15px;
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+        .option-btn:hover { background-color: #e2e6ea; }
+        .option-btn.selected {
+            background-color: #d1ecf1;
+            border-color: #17a2b8;
+        }
+        .option-btn.correct {
+            background-color: #28a745 !important;
+            color: white;
+            border-color: #28a745;
+        }
+        .option-btn.wrong {
+            background-color: #dc3545 !important;
+            color: white;
+            border-color: #dc3545;
+        }
+
+        .explanation {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #fff3cd;
+            color: #856404;
+            border-left: 5px solid #ffeeba;
+            border-radius: 5px;
+            line-height: 1.5;
+        }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+        button.action-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+        }
+        .btn-check { background-color: #007bff; }
+        .btn-check:hover { background-color: #0056b3; }
+        .btn-back { background-color: #6c757d; }
+        .btn-back:hover { background-color: #5a6268; }
+        .btn-next { background-color: #28a745; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <span class="status" id="question-status">문제 1 / 15</span>
+    <h2 id="question-text">문제가 여기에 표시됩니다.</h2>
+    <div id="options-container">
+        </div>
+    
+    <div class="explanation" id="explanation-box">
+        <strong>[오답 해설]</strong> <span id="explanation-text">해설 내용</span>
+    </div>
+
+    <div class="btn-group">
+        <button class="action-btn btn-back" id="btn-back" onclick="goBack()">돌아가기</button>
+        <button class="action-btn btn-check" id="btn-check" onclick="checkAnswer()">정답 확인</button>
+        <button class="action-btn btn-next" id="btn-next" onclick="nextQuestion()">다음 문제</button>
+    </div>
+</div>
+
+<script>
+    // 💡 여기에 원하는 만큼 문제를 추가하시면 됩니다!
+    const originalQuestions = [
+        {
+            question: "통합개발환경(IDE)에서 '크로스 컴파일(Cross Compile)'을 수행하는 이유로 가장 적절한 것은?",
+            options: [
+                "아두이노 보드 자체의 처리 속도를 높이기 위해서",
+                "아두이노 보드에는 컴파일러가 없으므로 PC에서 컴파일한 후 실행 파일을 보드로 전송하기 위해서",
+                "C언어를 파이썬으로 자동 번역하기 위해서",
+                "인터넷 연결 없이도 아두이노를 사용할 수 있게 하기 위해서"
+            ],
+            correct: 1,
+            explanation: "아두이노 보드는 메모리와 성능이 제한적이어서 자체적으로 컴파일을 할 수 없습니다. 따라서 고성능인 PC(호스트)에서 컴파일을 수행하여 아두이노(타겟 보드)가 이해할 수 있는 기계어로 만든 뒤 업로드하는 '크로스 컴파일'을 사용합니다."
+        },
+        {
+            question: "전압, 전류, 저항을 물의 흐름에 비유할 때, 올바르게 짝지어진 것은?",
+            options: [
+                "전압=물의 양, 전류=파이프의 크기, 저항=수위차",
+                "전압=수위차, 전류=물의 흐름, 저항=파이프의 좁기",
+                "전압=물의 흐름, 전류=수위차, 저항=물의 무게",
+                "전압=파이프의 좁기, 전류=수위차, 저항=물의 흐름"
+            ],
+            correct: 1,
+            explanation: "수위차가 커야 물이 잘 흐르듯, 전위차(전압)가 있어야 전류가 흐릅니다. 전류는 실제 흐르는 물에 비유되며, 저항은 물의 흐름을 방해하는 파이프의 좁기나 장애물에 비유됩니다."
+        },
+        {
+            question: "5V 전압이 인가된 회로에 2kΩ 저항과 3kΩ 저항이 직렬로 연결되어 있습니다. 전압 분배 법칙에 의해 3kΩ 저항에 걸리는 전압은 얼마인가요?",
+            options: ["1V", "2V", "3V", "5V"],
+            correct: 2,
+            explanation: "전압 분배 법칙 식 V_out = V_in * (R2 / (R1 + R2))을 적용합니다. 5V * (3kΩ / (2kΩ + 3kΩ)) = 5 * (3/5) = 3V 입니다."
+        },
+        {
+            question: "3번 핀은 입력으로, 4번 핀은 출력으로 설정하고, 4번 핀에 1(HIGH)을 출력하는 올바른 아두이노 코드는?",
+            options: [
+                "pinMode(3, OUTPUT); pinMode(4, INPUT); digitalWrite(4, 1);",
+                "pinMode(3, INPUT); pinMode(4, OUTPUT); digitalRead(4);",
+                "pinMode(3, INPUT); pinMode(4, OUTPUT); digitalWrite(4, HIGH);",
+                "pinMode(4, INPUT); pinMode(3, OUTPUT); digitalRead(3);"
+            ],
+            correct: 2,
+            explanation: "입력 설정은 pinMode(핀번호, INPUT), 출력 설정은 pinMode(핀번호, OUTPUT)입니다. 출력 시에는 digitalWrite(핀번호, HIGH 또는 LOW) 함수를 사용합니다."
+        },
+        {
+            question: "숫자 6(0110)과 3(0011)에 대해 비트 연산(6 & 3)과 논리 연산(6 && 3)을 수행한 결과로 올바른 것은?",
+            options: [
+                "비트 연산: 2, 논리 연산: 1(참)",
+                "비트 연산: 7, 논리 연산: 0(거짓)",
+                "비트 연산: 1, 논리 연산: 2(참)",
+                "비트 연산: 0, 논리 연산: 1(참)"
+            ],
+            correct: 0,
+            explanation: "비트 연산 '&'는 자리수별로 AND를 수행하므로 0110 & 0011 = 0010 (10진수로 2)가 됩니다. 논리 연산 '&&'는 C언어에서 0이 아닌 수를 모두 참(1)으로 보므로, 참 && 참 = 1(참)이 반환됩니다."
+        },
+        {
+            question: "배열을 이용하여 2, 3, 4번 핀을 출력(OUTPUT)으로 설정하려고 합니다. 빈칸에 들어갈 코드로 알맞은 것은?\n\nint pins[] = {2, 3, 4};\nfor(int i=0; i<3; i++) {\n    ___________________\n}",
+            options: [
+                "pinMode(i, OUTPUT);",
+                "pinMode(pins[i], OUTPUT);",
+                "digitalWrite(pins[i], OUTPUT);",
+                "digitalRead(pins[i]);"
+            ],
+            correct: 1,
+            explanation: "배열에 저장된 핀 번호를 가져오기 위해서는 pins[i]를 사용해야 하며, 핀의 입출력 방향 설정은 pinMode 함수를 사용합니다."
+        },
+        {
+            question: "푸시버튼 스위치가 연결된 '풀업(Pull-up) 회로'의 동작 특성으로 올바른 것은?",
+            options: [
+                "스위치를 누르지 않았을 때 0(LOW), 누르면 1(HIGH)이 입력된다.",
+                "스위치를 누르지 않았을 때 1(HIGH), 누르면 0(LOW)이 입력된다.",
+                "항상 1(HIGH)이 유지되며 스위치의 영향을 받지 않는다.",
+                "스위치를 누를 때마다 전압이 절반으로 떨어진다."
+            ],
+            correct: 1,
+            explanation: "풀업(Pull-up) 저항은 평상시(열린 회로)에 핀의 상태를 HIGH(5V)로 끌어올려 유지하고, 스위치를 눌러 회로가 닫히면 전류가 GND(0V)로 흘러 LOW 상태가 입력되게 합니다."
+        },
+        {
+            question: "푸시버튼 스위치가 연결된 '풀다운(Pull-down) 회로'의 동작 특성으로 올바른 것은?",
+            options: [
+                "스위치를 누르지 않았을 때 0(LOW), 누르면 1(HIGH)이 입력된다.",
+                "스위치를 누르지 않았을 때 1(HIGH), 누르면 0(LOW)이 입력된다.",
+                "버튼이 눌려있을 때만 아두이노가 재부팅된다.",
+                "스위치 상태와 무관하게 플로팅(Floating) 상태가 발생한다."
+            ],
+            correct: 0,
+            explanation: "풀다운 회로는 저항이 GND와 연결되어 있어 평상시에는 0(LOW)을 유지하다가, 스위치를 누르면 5V 전원이 인가되어 1(HIGH)이 입력됩니다."
+        },
+        {
+            question: "4x4 키패드에서 입력된 버튼을 감지하는 '키 스캔(Key Scan)' 방식의 원리로 올바른 것은?",
+            options: [
+                "16개의 핀을 아두이노에 모두 직접 연결하여 변화를 읽는다.",
+                "하나의 아날로그 핀을 통해 각 키마다 다른 저항값을 측정하여 판단한다.",
+                "행(Row)에 순차적으로 신호를 보내고, 열(Column)의 상태를 읽어 교차점을 파악한다.",
+                "키패드 자체에 마이크로프로세서가 있어 정답을 시리얼로 보내준다."
+            ],
+            correct: 2,
+            explanation: "키 스캔 알고리즘은 4개의 행 핀에 순서대로 HIGH(또는 LOW) 신호를 출력(스캔)하고, 4개의 열 핀에서 입력 상태를 읽어들여 두 선이 교차하며 연결된(눌린) 위치를 파악하는 매트릭스 원리입니다."
+        },
+        {
+            question: "LED 구동 회로에 대한 설명으로 올바른 것은?",
+            options: [
+                "LED는 극성이 없으므로 방향에 상관없이 연결해도 켜진다.",
+                "LED의 애노드(+)에 캐소드(-)보다 높은 순방향 전압이 걸려야 켜진다.",
+                "과전류를 막기 위한 저항은 반드시 LED 뒤쪽에만 연결해야 한다.",
+                "아두이노 핀에서 LOW 출력을 내보낼 때 무조건 LED가 켜진다."
+            ],
+            correct: 1,
+            explanation: "LED(발광 다이오드)는 극성을 가지며, 긴 다리인 애노드(+) 쪽에 캐소드(-) 쪽보다 높은 전압(순방향)을 인가해야 전류가 흐르며 빛이 납니다. 과전류 방지 저항은 앞/뒤 어디든 직렬이면 상관없습니다."
+        },
+        {
+            question: "비트 쉬프트 연산자 '1 << 3' 의 계산 결과값(10진수)은 얼마인가요?",
+            options: ["3", "4", "8", "13"],
+            correct: 2,
+            explanation: "1 << 3 은 이진수 1(0001)을 왼쪽으로 3칸 이동시키는 것입니다. 결과는 1000(이진수)이 되며, 이는 10진수로 8입니다. (즉 1 * 2^3 = 8)"
+        },
+        {
+            question: "비트 읽기 함수인 `bitRead(x, n)`에서 n이 의미하는 것은 무엇인가요?",
+            options: [
+                "읽어들일 비트의 자리수 (우측 LSB부터 0으로 시작)",
+                "비트를 읽어들일 전체 시간(ms)",
+                "변수 x에 곱해지는 배율",
+                "출력할 핀의 번호"
+            ],
+            correct: 0,
+            explanation: "bitRead 함수에서 n은 읽고자 하는 비트의 위치를 나타내며, 맨 오른쪽 비트(LSB)가 0번이고 왼쪽으로 갈수록 1씩 증가합니다."
+        },
+        {
+            question: "스위치 입력이 불안정하여 한 번 눌렀음에도 여러 번 눌린 것으로 인식되는 현상과 이를 소프트웨어적으로 해결하는 기법을 무엇이라 하나요?",
+            options: [
+                "크로스토크 현상 / 딜레이",
+                "플로팅 현상 / 풀업",
+                "바운싱 현상 / 디바운싱(Debouncing)",
+                "오버플로우 현상 / 리셋"
+            ],
+            correct: 2,
+            explanation: "기계적 접점 스위치가 닿을 때 발생하는 떨림으로 인해 여러 번 입력된 것처럼 인식되는 현상을 바운싱(Bouncing)이라 하며, delay() 등을 이용해 이를 무시하는 것을 디바운싱이라 합니다."
+        },
+        {
+            question: "LED 패턴 제어 코드를 작성할 때, 8개의 LED를 제어하기 위한 변수의 타입으로 적절하지 않은 것은?",
+            options: [
+                "byte",
+                "char",
+                "int",
+                "boolean"
+            ],
+            correct: 3,
+            explanation: "8개의 LED 상태를 비트로 나타내려면 최소 8비트(1바이트) 크기의 변수가 필요합니다. byte, char, int 등은 8비트 이상을 담을 수 있지만, boolean은 오직 true/false(1비트 개념)만 담으므로 8개 LED의 전체 비트 패턴을 저장하기엔 부적절합니다."
+        },
+        {
+            question: "아두이노 기본 프로그램의 뼈대를 이루는 두 가지 필수 함수는 무엇인가요?",
+            options: [
+                "start() 와 end()",
+                "setup() 과 loop()",
+                "main() 과 return()",
+                "input() 과 output()"
+            ],
+            correct: 1,
+            explanation: "아두이노 스케치의 기본 구조는 전원이 켜지거나 리셋될 때 한 번만 실행되는 setup() 함수와, 이후 전원이 꺼질 때까지 무한히 반복 실행되는 loop() 함수로 구성됩니다."
+        }
+    ];
+
+    let queue = [];
+    let historyStack = []; // 돌아가기 기능을 위한 배열
+    let currentIdx = 0;
+    let selectedOption = null;
+    let totalQuestionsCount = 0;
+
+    // 배열 무작위 섞기 (피셔-예이츠 셔플)
+    function shuffleArray(array) {
+        let curId = array.length;
+        while (0 !== curId) {
+            let randId = Math.floor(Math.random() * curId);
+            curId -= 1;
+            let tmp = array[curId];
+            array[curId] = array[randId];
+            array[randId] = tmp;
+        }
+        return array;
+    }
+
+    // 초기화 및 시작
+    function initQuiz() {
+        // 깊은 복사 후 셔플
+        queue = shuffleArray(JSON.parse(JSON.stringify(originalQuestions)));
+        totalQuestionsCount = queue.length;
+        currentIdx = 0;
+        historyStack = [];
+        renderQuestion();
+    }
+
+    // 화면 그리기
+    function renderQuestion() {
+        const q = queue[currentIdx];
+        selectedOption = null;
+        
+        // UI 초기화
+        document.getElementById('explanation-box').style.display = 'none';
+        document.getElementById('btn-check').style.display = 'block';
+        document.getElementById('btn-next').style.display = 'none';
+        document.getElementById('btn-back').disabled = currentIdx === 0;
+
+        // 진행률 표시
+        document.getElementById('question-status').innerText = `문제 ${currentIdx + 1} / ${queue.length}`;
+        
+        // 문제 텍스트 적용 (줄바꿈 처리)
+        document.getElementById('question-text').innerHTML = q.question.replace(/\n/g, '<br>');
+
+        // 보기 그리기
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        q.options.forEach((optText, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = `${index + 1}. ${optText}`;
+            btn.onclick = () => selectOption(btn, index);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    // 보기 선택 시
+    function selectOption(btn, index) {
+        // 이미 확인 버튼을 누른 상태면 선택 불가
+        if(document.getElementById('btn-check').style.display === 'none') return;
+
+        const btns = document.querySelectorAll('.option-btn');
+        btns.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedOption = index;
+    }
+
+    // 정답 확인 로직
+    function checkAnswer() {
+        if (selectedOption === null) {
+            alert("답을 선택해주세요!");
+            return;
+        }
+
+        const q = queue[currentIdx];
+        const btns = document.querySelectorAll('.option-btn');
+        
+        const isCorrect = (selectedOption === q.correct);
+
+        // 색상 변경
+        btns[q.correct].classList.add('correct'); // 정답은 무조건 초록색
+        if (!isCorrect) {
+            btns[selectedOption].classList.add('wrong'); // 틀린 내 답은 빨간색
+            
+            // 틀린 문제는 맨 뒤에 복사해서 큐에 추가! (틀린 문제 재풀이 기능)
+            queue.push(JSON.parse(JSON.stringify(q)));
+        }
+
+        // 해설 표시
+        document.getElementById('explanation-text').innerText = q.explanation;
+        document.getElementById('explanation-box').style.display = 'block';
+
+        // 버튼 전환
+        document.getElementById('btn-check').style.display = 'none';
+        document.getElementById('btn-next').style.display = 'block';
+    }
+
+    // 다음 문제로 넘어가기
+    function nextQuestion() {
+        // 돌아가기 위해 현재 인덱스를 히스토리에 저장
+        historyStack.push(currentIdx);
+        currentIdx++;
+
+        if (currentIdx < queue.length) {
+            renderQuestion();
+        } else {
+            document.getElementById('question-status').innerText = "학습 완료!";
+            document.getElementById('question-text').innerText = "모든 문제를 풀었습니다. 수고하셨습니다!";
+            document.getElementById('options-container').innerHTML = '';
+            document.getElementById('explanation-box').style.display = 'none';
+            document.getElementById('btn-next').style.display = 'none';
+            document.getElementById('btn-back').style.display = 'none';
+            
+            const restartBtn = document.createElement('button');
+            restartBtn.className = 'action-btn btn-check';
+            restartBtn.innerText = '처음부터 다시 풀기 (새로고침)';
+            restartBtn.onclick = () => location.reload();
+            document.getElementById('options-container').appendChild(restartBtn);
+        }
+    }
+
+    // 돌아가기 (이전 문제로)
+    function goBack() {
+        if (historyStack.length > 0) {
+            currentIdx = historyStack.pop();
+            renderQuestion();
+        }
+    }
+
+    // 페이지 로드 시 퀴즈 시작
+    window.onload = initQuiz;
+</script>
+
+</body>
+</html>
